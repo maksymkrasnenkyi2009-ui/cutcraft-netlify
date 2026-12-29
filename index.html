@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CutCraft — Конструктор меблів та розкрій ДСП</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">
+      <div class="logo-icon">📐</div>
+      <div>
+        <h1>CutCraft</h1>
+        <span>Меблевий конструктор • Деталі • Кромка • Розкрій</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <select id="projectSelect" class="input-sm" title="Збережені проєкти"></select>
+      <button id="btnNewProject" class="btn btn-ghost" title="Новий проєкт">+ Новий</button>
+      <button id="btnExportCSV" class="btn btn-secondary">📊 CSV</button>
+      <button id="btnPrint" class="btn btn-primary">🖨️ Друк / PDF</button>
+    </div>
+  </header>
+
+  <nav class="steps-nav no-print">
+    <button class="step-tab active" data-tab="builder">
+      <span class="step-num">1</span> Макет / Набросок
+    </button>
+    <button class="step-tab" data-tab="parts">
+      <span class="step-num">2</span> Деталі та кромка
+      <span class="badge" id="partsCountBadge">0</span>
+    </button>
+    <button class="step-tab" data-tab="cutting">
+      <span class="step-num">3</span> Карта розкрою та матеріали
+      <span class="badge badge-accent" id="sheetsCountBadge">0 лист.</span>
+    </button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: BUILDER & SKETCH -->
+    <section id="tab-builder" class="tab-panel active">
+      <div class="mode-switch no-print">
+        <button class="mode-btn active" data-mode="parametric">🧩 Конструктор за розмірами</button>
+        <button class="mode-btn" data-mode="sketch">📷 Фото / Набросок + AI</button>
+      </div>
+
+      <!-- MODE A: PARAMETRIC BUILDER -->
+      <div id="mode-parametric" class="builder-grid">
+        <div class="card">
+          <h2>Параметри виробу</h2>
+          <div class="form-grid">
+            <div class="field full">
+              <label>Тип виробу</label>
+              <select id="bType">
+                <option value="wardrobe">Шафа / Гардероб</option>
+                <option value="cabinet">Тумба / Комод / Кухонний модуль</option>
+                <option value="rack">Стелаж відкритий</option>
+                <option value="desk">Стіл письмовий</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Висота (мм)</label>
+              <input type="number" id="bHeight" value="2200" min="200" max="3000" step="10" />
+            </div>
+            <div class="field">
+              <label>Ширина (мм)</label>
+              <input type="number" id="bWidth" value="1200" min="200" max="4000" step="10" />
+            </div>
+            <div class="field">
+              <label>Глибина (мм)</label>
+              <input type="number" id="bDepth" value="600" min="150" max="1200" step="10" />
+            </div>
+            <div class="field">
+              <label>Товщина ДСП (мм)</label>
+              <select id="bThick">
+                <option value="16">16 мм</option>
+                <option value="18" selected>18 мм</option>
+                <option value="22">22 мм</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Кількість секцій</label>
+              <input type="number" id="bSections" value="2" min="1" max="6" />
+            </div>
+            <div class="field">
+              <label>Полиць (усього)</label>
+              <input type="number" id="bShelves" value="5" min="0" max="20" />
+            </div>
+            <div class="field">
+              <label>Фасади (дверцята)</label>
+              <input type="number" id="bDoors" value="2" min="0" max="6" />
+            </div>
+            <div class="field">
+              <label>Висота цоколя (мм)</label>
+              <input type="number" id="bPlinth" value="80" min="0" max="200" step="10" />
+            </div>
+
+            <div class="field checkbox-field full">
+              <label>
+                <input type="checkbox" id="bBackPanel" checked />
+                Додати задню стінку (ДВП / ХДФ 4 мм — рахується окремо)
+              </label>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button id="btnGenerateParts" class="btn btn-primary btn-lg">
+              ⚡ Згенерувати деталі та кромку
+            </button>
+            <button id="btnAppendParts" class="btn btn-secondary">
+              + Додати до існуючих
+            </button>
+          </div>
+        </div>
+
+        <div class="card preview-card">
+          <div class="card-head">
+            <h2>Прев'ю макета</h2>
+            <span class="hint">Оновлюється автоматично</span>
+          </div>
+          <div id="blueprintPreview" class="blueprint-box"></div>
+          <div id="blueprintSummary" class="blueprint-summary"></div>
+        </div>
+      </div>
+
+      <!-- MODE B: SKETCH UPLOAD & AI -->
+      <div id="mode-sketch" class="builder-grid hidden">
+        <div class="card">
+          <h2>Завантажити набросок або намалювати</h2>
+          <p class="muted">
+            Кинь фото ескізу з блокнота або просто намалюй схему мишкою/пальцем прямо справа.
+          </p>
+
+          <div class="upload-zone" id="dropZone">
+            <input type="file" id="sketchInput" accept="image/*" hidden />
+            <div class="upload-icon">🖼️</div>
+            <div>Перетягни фото сюди або <strong>натисни, щоб обрати</strong></div>
+          </div>
+
+          <div class="sketch-tools">
+            <button id="btnDrawMode" class="btn btn-secondary active">✏️ Малювати</button>
+            <button id="btnClearSketch" class="btn btn-ghost">🗑️ Очистити</button>
+          </div>
+
+          <hr class="divider" />
+
+          <h3>🤖 AI-розпізнавання наброска</h3>
+          <p class="muted small">
+            Натисни кнопку нижче — AI автоматично витягне розміри та деталі з фото або малюнка.
+          </p>
+          <div class="field">
+            <label>Короткий опис (необов'язково)</label>
+            <input type="text" id="sketchPrompt" placeholder="Напр: шафа 2000х1000х500, ДСП 18мм, 4 полиці" />
+          </div>
+          <button id="btnAnalyzeSketch" class="btn btn-primary full-width">
+            ✨ Розпізнати ескіз через AI
+          </button>
+          <div id="aiStatus" class="ai-status"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Полотно для наброска</h2>
+            <span class="hint">Малюй або дивись завантажене фото</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="sketchCanvas" width="700" height="520"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PARTS & EDGE BANDING -->
+    <section id="tab-parts" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Список деталей та кромкування</h2>
+            <span class="hint">Клікай по сторонах прямокутника, щоб змінити кромку: <b>Немає</b> → <span class="edge-tag e05">0.5 мм</span> → <span class="edge-tag e20">2.0 мм</span></span>
+          </div>
+          <div class="head-btns no-print">
+            <button id="btnAddPart" class="btn btn-primary">+ Додати деталь</button>
+            <button id="btnClearParts" class="btn btn-ghost danger-text">Очистити все</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="parts-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Назва деталі</th>
+                <th>Довжина (мм)</th>
+                <th>Ширина (мм)</th>
+                <th>К-сть</th>
+                <th>Поворот</th>
+                <th>Кромка (Верх / Низ / Ліво / Право)</th>
+                <th class="no-print">Дія</th>
+              </tr>
+            </thead>
+            <tbody id="partsTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="parts-footer">
+          <div class="edge-legend">
+            <span><i class="dot dot-none"></i> Без кромки</span>
+            <span><i class="dot dot-05"></i> Кромка 0.5 мм (технічна)</span>
+            <span><i class="dot dot-20"></i> Кромка 2.0 мм (лицьова)</span>
+          </div>
+          <button id="btnGoToCutting" class="btn btn-primary no-print">
+            Перейти до карти розкрою →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CUTTING MAP & MATERIALS -->
+    <section id="tab-cutting" class="tab-panel">
+      <div class="cutting-settings card no-print">
+        <h2>Налаштування листа та цін</h2>
+        <div class="settings-grid">
+          <div class="field">
+            <label>Довжина листа (мм)</label>
+            <input type="number" id="sLength" value="2800" min="500" max="5000" />
+          </div>
+          <div class="field">
+            <label>Ширина листа (мм)</label>
+            <input type="number" id="sWidth" value="2070" min="500" max="3000" />
+          </div>
+          <div class="field">
+            <label>Пропил пилки (мм)</label>
+            <input type="number" id="sKerf" value="4" min="0" max="15" />
+          </div>
+          <div class="field">
+            <label>Торцювання країв (мм)</label>
+            <input type="number" id="sTrim" value="10" min="0" max="50" />
+          </div>
+          <div class="field">
+            <label>Ціна за 1 лист</label>
+            <input type="number" id="pSheet" value="1800" min="0" step="10" />
+          </div>
+          <div class="field">
+            <label>Кромка 0.5 мм (за м)</label>
+            <input type="number" id="pEdge05" value="15" min="0" step="1" />
+          </div>
+          <div class="field">
+            <label>Кромка 2.0 мм (за м)</label>
+            <input type="number" id="pEdge20" value="35" min="0" step="1" />
+          </div>
+          <div class="field">
+            <label>Валюта</label>
+            <select id="pCurrency">
+              <option value="₴" selected>₴ (UAH)</option>
+              <option value="£">£ (GBP)</option>
+              <option value="€">€ (EUR)</option>
+              <option value="$">$ (USD)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUMMARY KPI CARDS -->
+      <div class="kpi-grid" id="summaryCards"></div>
+
+      <!-- UNPLACED WARNING -->
+      <div id="unplacedAlert" class="alert hidden"></div>
+
+      <!-- SHEETS VISUALIZATION -->
+      <div id="sheetsContainer" class="sheets-container"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="js/generator.js"></script>
+  <script src="js/packer.js"></script>
+  <script src="js/sketch.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
